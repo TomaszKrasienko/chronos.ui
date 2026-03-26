@@ -2,7 +2,8 @@
 export { UserSelect } from './components/UserSelect';
 
 // Types
-export type { User } from './types';
+export type { Employee } from './types';
+export { getFullName } from './types';
 
-// Data
-export { users } from './data/users';
+// API
+export { fetchEmployees } from './api/employeesApi';

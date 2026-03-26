@@ -1,15 +1,18 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
-import type { User } from '../../auth/types';
+import { createContext, useContext, useState, useEffect } from 'react';
+import type { ReactNode } from 'react';
+import type { Employee } from '../../auth/types';
+import { fetchEmployees } from '../../auth/api/employeesApi';
 import type { WorkEntry } from '../../timesheet/types';
-import { users } from '../../auth/data/users';
 import { initialWorkEntries } from '../../timesheet/data/workEntries';
 
 interface AppContextType {
-  currentUser: User | null;
-  setCurrentUser: (user: User | null) => void;
+  currentUser: Employee | null;
+  setCurrentUser: (user: Employee | null) => void;
   entries: WorkEntry[];
   setEntries: React.Dispatch<React.SetStateAction<WorkEntry[]>>;
-  allUsers: User[];
+  employees: Employee[];
+  employeesLoading: boolean;
+  employeesError: string | null;
   isAdminMode: boolean;
   setIsAdminMode: (value: boolean) => void;
 }
@@ -17,9 +20,19 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUser, setCurrentUser] = useState<Employee | null>(null);
   const [entries, setEntries] = useState<WorkEntry[]>(initialWorkEntries);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employeesLoading, setEmployeesLoading] = useState(true);
+  const [employeesError, setEmployeesError] = useState<string | null>(null);
   const [isAdminMode, setIsAdminMode] = useState(false);
+
+  useEffect(() => {
+    fetchEmployees()
+      .then(setEmployees)
+      .catch((err) => setEmployeesError(err.message))
+      .finally(() => setEmployeesLoading(false));
+  }, []);
 
   return (
     <AppContext.Provider
@@ -28,7 +41,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setCurrentUser,
         entries,
         setEntries,
-        allUsers: users,
+        employees,
+        employeesLoading,
+        employeesError,
         isAdminMode,
         setIsAdminMode,
       }}

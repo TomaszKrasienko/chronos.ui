@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { useApp, Layout, Button } from '../../shared';
+import { getFullName } from '../../auth/types';
 import { contracts } from '../data/contracts';
 import type { ContractType } from '../types';
 
 export function ContractsView() {
   const navigate = useNavigate();
-  const { isAdminMode, allUsers } = useApp();
+  const { isAdminMode, employees } = useApp();
 
   if (!isAdminMode) {
     return (
@@ -21,7 +22,8 @@ export function ContractsView() {
   }
 
   const getUserName = (userId: string) => {
-    return allUsers.find((u) => u.id === userId)?.name || 'Nieznany';
+    const employee = employees.find((e) => e.id === userId);
+    return employee ? getFullName(employee) : 'Nieznany';
   };
 
   const getContractTypeBadge = (type: ContractType) => {
