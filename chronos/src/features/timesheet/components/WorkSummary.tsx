@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp, Button, Layout } from '../../shared';
+import { getFullName } from '../../auth/types';
 import { projects } from '../data/projects';
 import { AddHoursModal } from './AddHoursModal';
 import type { WorkEntry } from '../types';
@@ -63,7 +64,7 @@ export function WorkSummary() {
               Podsumowanie pracy
             </h2>
             <p className="text-steel mt-1">
-              Użytkownik: <span className="text-primary font-medium">{currentUser.name}</span>
+              Użytkownik: <span className="text-primary font-medium">{getFullName(currentUser)}</span>
             </p>
           </div>
           <Button onClick={() => setShowModal(true)}>Dodaj godziny</Button>

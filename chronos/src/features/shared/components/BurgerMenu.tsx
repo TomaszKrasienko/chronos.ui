@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { users } from '../../auth/data/users';
+import { getFullName } from '../../auth/types';
 
 export function BurgerMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [showUserSelect, setShowUserSelect] = useState(false);
-  const { currentUser, setCurrentUser, isAdminMode, setIsAdminMode } = useApp();
+  const { currentUser, setCurrentUser, employees, isAdminMode, setIsAdminMode } = useApp();
   const navigate = useNavigate();
 
+  const isManager = (employeeId: string) =>
+    employees.some((e) => e.supervisorId === employeeId);
+
   const handleUserChange = (userId: string) => {
-    const user = users.find((u) => u.id === userId);
-    if (user) {
-      setCurrentUser(user);
+    const employee = employees.find((e) => e.id === userId);
+    if (employee) {
+      setCurrentUser(employee);
       setShowUserSelect(false);
       setIsOpen(false);
       navigate('/summary');
@@ -73,9 +76,9 @@ export function BurgerMenu() {
           {currentUser && (
             <div className="mb-6 p-4 bg-dark-700 rounded">
               <p className="text-steel text-sm">Zalogowany jako:</p>
-              <p className="text-gray-100 font-medium">{currentUser.name}</p>
+              <p className="text-gray-100 font-medium">{getFullName(currentUser)}</p>
               <div className="flex gap-2 mt-1">
-                {currentUser.isManager && (
+                {isManager(currentUser.id) && (
                   <span className="px-2 py-0.5 bg-primary text-dark-900 text-xs font-medium rounded">
                     Manager
                   </span>
@@ -98,7 +101,7 @@ export function BurgerMenu() {
               Moje godziny
             </button>
 
-            {currentUser?.isManager && (
+            {currentUser && isManager(currentUser.id) && (
               <button
                 onClick={() => handleNavigate('/approvals')}
                 className="w-full text-left px-4 py-3 text-gray-100 hover:bg-dark-700 rounded transition-colors"
@@ -108,12 +111,20 @@ export function BurgerMenu() {
             )}
 
             {isAdminMode && (
-              <button
-                onClick={() => handleNavigate('/contracts')}
-                className="w-full text-left px-4 py-3 text-gray-100 hover:bg-dark-700 rounded transition-colors"
-              >
-                Kontrakty
-              </button>
+              <>
+                <button
+                  onClick={() => handleNavigate('/employees')}
+                  className="w-full text-left px-4 py-3 text-gray-100 hover:bg-dark-700 rounded transition-colors"
+                >
+                  Pracownicy
+                </button>
+                <button
+                  onClick={() => handleNavigate('/contracts')}
+                  className="w-full text-left px-4 py-3 text-gray-100 hover:bg-dark-700 rounded transition-colors"
+                >
+                  Kontrakty
+                </button>
+              </>
             )}
 
             <hr className="border-dark-600 my-4" />
@@ -130,18 +141,18 @@ export function BurgerMenu() {
 
             {showUserSelect && (
               <div className="ml-4 space-y-1">
-                {users.map((user) => (
+                {employees.map((employee) => (
                   <button
-                    key={user.id}
-                    onClick={() => handleUserChange(user.id)}
+                    key={employee.id}
+                    onClick={() => handleUserChange(employee.id)}
                     className={`w-full text-left px-4 py-2 text-sm rounded transition-colors ${
-                      currentUser?.id === user.id
+                      currentUser?.id === employee.id
                         ? 'bg-primary text-dark-900 font-medium'
                         : 'text-steel hover:bg-dark-700 hover:text-gray-100'
                     }`}
                   >
-                    {user.name}
-                    {user.isManager && ' (Manager)'}
+                    {getFullName(employee)}
+                    {isManager(employee.id) && ' (Manager)'}
                   </button>
                 ))}
               </div>

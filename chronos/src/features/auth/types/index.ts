@@ -1,6 +1,11 @@
-export interface User {
+export interface Employee {
   id: string;
-  name: string;
-  isManager: boolean;
-  managerId?: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  supervisorId: string | null;
+}
+
+export function getFullName(employee: Employee): string {
+  return `${employee.firstName} ${employee.lastName}`;
 }

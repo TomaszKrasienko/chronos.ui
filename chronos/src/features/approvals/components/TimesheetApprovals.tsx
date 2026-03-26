@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp, Button, Layout } from '../../shared';
+import { getFullName } from '../../auth/types';
 import { projects } from '../../timesheet/data/projects';
 import { RejectionModal } from './RejectionModal';
 
 export function TimesheetApprovals() {
   const navigate = useNavigate();
-  const { currentUser, entries, setEntries, allUsers } = useApp();
+  const { currentUser, entries, setEntries, employees } = useApp();
   const [rejectionEntry, setRejectionEntry] = useState<string | null>(null);
   const [showCommentFor, setShowCommentFor] = useState<string | null>(null);
+
+  const isManager = (employeeId: string) =>
+    employees.some((e) => e.supervisorId === employeeId);
 
   if (!currentUser) {
     navigate('/');
     return null;
   }
 
-  if (!currentUser.isManager) {
+  if (!isManager(currentUser.id)) {
     return (
       <Layout>
         <div className="max-w-4xl mx-auto pt-16 text-center">
@@ -28,9 +32,9 @@ export function TimesheetApprovals() {
     );
   }
 
-  const managedUserIds = allUsers
-    .filter((u) => u.managerId === currentUser.id)
-    .map((u) => u.id);
+  const managedUserIds = employees
+    .filter((e) => e.supervisorId === currentUser.id)
+    .map((e) => e.id);
 
   const pendingEntries = entries.filter(
     (e) => e.status === 'pending' && managedUserIds.includes(e.userId)
@@ -41,7 +45,8 @@ export function TimesheetApprovals() {
   };
 
   const getUserName = (userId: string) => {
-    return allUsers.find((u) => u.id === userId)?.name || 'Nieznany użytkownik';
+    const employee = employees.find((e) => e.id === userId);
+    return employee ? getFullName(employee) : 'Nieznany użytkownik';
   };
 
   const handleApprove = (entryId: string) => {
