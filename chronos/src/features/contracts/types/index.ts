@@ -1,12 +1,23 @@
-export type ContractType = 'employment' | 'b2b' | 'mandate';
+export interface ContractPeriod {
+  assignmentDate: string;
+  closingDate: string | null;
+}
+
+export interface AssignmentPeriod {
+  from: string;
+  to: string;
+}
+
+export interface ContractEmployee {
+  id: string;
+  employeeId: string;
+  assignmentPeriod: AssignmentPeriod;
+  allocatedHours: number;
+}
 
 export interface Contract {
   id: string;
-  userId: string;
-  type: ContractType;
-  startDate: string;
-  endDate?: string;
-  hourlyRate?: number;
-  monthlySalary?: number;
-  position: string;
+  companyName: string;
+  contractPeriod: ContractPeriod;
+  employees: ContractEmployee[];
 }

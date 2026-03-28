@@ -2,19 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp, Layout, Button } from '../../shared';
 import { getFullName } from '../../auth/types';
-import { createEmployee } from '../api/employeesApi';
+import { createEmployee, deleteEmployee, updateSupervisor } from '../api/employeesApi';
 import { AddEmployeeModal } from './AddEmployeeModal';
 
 export function EmployeesView() {
   const navigate = useNavigate();
-  const { isAdminMode, employees, employeesLoading } = useApp();
+  const { isAdminMode, employees, refetchEmployees, employeesLoading } = useApp();
   const [showModal, setShowModal] = useState(false);
-  const [localEmployees, setLocalEmployees] = useState(employees);
-
-  // Sync with context employees
-  if (employees !== localEmployees && !showModal) {
-    setLocalEmployees(employees);
-  }
 
   if (!isAdminMode) {
     return (
@@ -29,16 +23,24 @@ export function EmployeesView() {
     );
   }
 
-  const getSupervisorName = (supervisorId: string | null) => {
-    if (!supervisorId) return '-';
-    const supervisor = localEmployees.find((e) => e.id === supervisorId);
-    return supervisor ? getFullName(supervisor) : 'Nieznany';
+  const handleAddEmployee = async (data: { firstName: string; lastName: string; email: string; supervisorId: string | null }) => {
+    try {
+      await createEmployee(data);
+      await refetchEmployees();
+    } finally {
+      setShowModal(false);
+    }
   };
 
-  const handleAddEmployee = async (data: { firstName: string; lastName: string; email: string; supervisorId: string | null }) => {
-    const newEmployee = await createEmployee(data);
-    setLocalEmployees([...localEmployees, newEmployee]);
-    setShowModal(false);
+  const handleDeleteEmployee = async (employeeId: string) => {
+    await deleteEmployee(employeeId);
+    await refetchEmployees();
+  };
+
+  const handleSupervisorChange = async (employeeId: string, supervisorId: string) => {
+    if (!supervisorId) return;
+    await updateSupervisor(employeeId, supervisorId);
+    await refetchEmployees();
   };
 
   return (
@@ -74,17 +76,20 @@ export function EmployeesView() {
                   <th className="px-6 py-4 text-left text-dark-900 font-medium">
                     Przelozony
                   </th>
+                  <th className="px-6 py-4 text-center text-dark-900 font-medium w-20">
+                    Akcje
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {localEmployees.length === 0 ? (
+                {employees.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-6 py-8 text-center text-steel">
+                    <td colSpan={4} className="px-6 py-8 text-center text-steel">
                       Brak pracownikow.
                     </td>
                   </tr>
                 ) : (
-                  localEmployees.map((employee, index) => (
+                  employees.map((employee, index) => (
                     <tr
                       key={employee.id}
                       className={`border-t border-dark-700 ${
@@ -97,8 +102,43 @@ export function EmployeesView() {
                       <td className="px-6 py-4 text-gray-200">
                         {employee.email}
                       </td>
-                      <td className="px-6 py-4 text-steel">
-                        {getSupervisorName(employee.supervisorId)}
+                      <td className="px-6 py-4">
+                        <select
+                          value={employee.supervisorId || ''}
+                          onChange={(e) => handleSupervisorChange(employee.id, e.target.value)}
+                          className="w-full p-2 bg-dark-700 border border-dark-600 rounded text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                          <option value="">-- Brak --</option>
+                          {employees
+                            .filter((emp) => emp.id !== employee.id)
+                            .map((emp) => (
+                              <option key={emp.id} value={emp.id}>
+                                {getFullName(emp)}
+                              </option>
+                            ))}
+                        </select>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <button
+                          onClick={() => handleDeleteEmployee(employee.id)}
+                          className="p-2 text-steel hover:text-red-500 hover:bg-dark-600 rounded transition-colors"
+                          title="Usun pracownika"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-5 w-5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            />
+                          </svg>
+                        </button>
                       </td>
                     </tr>
                   ))
@@ -111,7 +151,7 @@ export function EmployeesView() {
 
       {showModal && (
         <AddEmployeeModal
-          employees={localEmployees}
+          employees={employees}
           onClose={() => setShowModal(false)}
           onSubmit={handleAddEmployee}
         />
