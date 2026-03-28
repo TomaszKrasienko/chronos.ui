@@ -8,7 +8,7 @@ export interface CreateEmployeeDto {
   supervisorId: string | null;
 }
 
-export async function createEmployee(data: CreateEmployeeDto): Promise<Employee> {
+export async function createEmployee(data: CreateEmployeeDto): Promise<void> {
   const response = await fetch(`${API_URL}/employees`, {
     method: 'POST',
     headers: {
@@ -19,5 +19,22 @@ export async function createEmployee(data: CreateEmployeeDto): Promise<Employee>
   if (!response.ok) {
     throw new Error('Failed to create employee');
   }
-  return response.json();
+}
+
+export async function deleteEmployee(employeeId: string): Promise<void> {
+  const response = await fetch(`${API_URL}/employees/${employeeId}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    throw new Error('Failed to delete employee');
+  }
+}
+
+export async function updateSupervisor(employeeId: string, supervisorId: string): Promise<void> {
+  const response = await fetch(`${API_URL}/employees/${employeeId}/supervisors/${supervisorId}`, {
+    method: 'PATCH',
+  });
+  if (!response.ok) {
+    throw new Error('Failed to update supervisor');
+  }
 }

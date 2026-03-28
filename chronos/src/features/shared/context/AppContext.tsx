@@ -11,6 +11,7 @@ interface AppContextType {
   entries: WorkEntry[];
   setEntries: React.Dispatch<React.SetStateAction<WorkEntry[]>>;
   employees: Employee[];
+  refetchEmployees: () => Promise<void>;
   employeesLoading: boolean;
   employeesError: string | null;
   isAdminMode: boolean;
@@ -27,11 +28,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [employeesError, setEmployeesError] = useState<string | null>(null);
   const [isAdminMode, setIsAdminMode] = useState(false);
 
+  const refetchEmployees = async () => {
+    setEmployeesLoading(true);
+    setEmployeesError(null);
+    try {
+      const data = await fetchEmployees();
+      setEmployees(data);
+    } catch (err) {
+      setEmployeesError(err instanceof Error ? err.message : 'Błąd pobierania');
+    } finally {
+      setEmployeesLoading(false);
+    }
+  };
+
   useEffect(() => {
-    fetchEmployees()
-      .then(setEmployees)
-      .catch((err) => setEmployeesError(err.message))
-      .finally(() => setEmployeesLoading(false));
+    refetchEmployees();
   }, []);
 
   return (
@@ -42,6 +53,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         entries,
         setEntries,
         employees,
+        refetchEmployees,
         employeesLoading,
         employeesError,
         isAdminMode,
